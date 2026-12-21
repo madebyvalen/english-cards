@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр английских карточек</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #F4F9EC 0%, #E8F3DC 100%);
+    min-height: 100vh;
+    color: #0D0D0F;
+    padding: 24px 16px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  header {
+    text-align: center;
+  }
+
+  header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0D0D0F;
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: #5A6B4A;
+    margin-top: 4px;
+  }
+
+  /* Категории */
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .category-btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid #C8E0A8;
+    background: #FFFFFF;
+    color: #0D0D0F;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .category-btn:hover {
+    background: #F0F8E4;
+  }
+
+  .category-btn.active {
+    background: #D4EB8C;
+    border-color: #B8D86C;
+    color: #0D0D0F;
+    font-weight: 600;
+  }
+
+  .category-btn.add-category {
+    border-style: dashed;
+    border-color: #B8D86C;
+    color: #3A4A2A;
+    font-weight: 600;
+  }
+
+  .category-btn.add-category:hover {
+    background: #F0F8E4;
+  }
+
+  /* Карточка */
+  .card-container {
+    perspective: 1200px;
+    width: 100%;
+    height: 280px;
+  }
+
+  .card-wrapper {
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+
+  .card-wrapper.dragging {
+    transition: none !important;
+  }
+
+  .card-wrapper.fly-right {
+    transform: translate3d(120%, 0, 0) rotate(12deg);
+    opacity: 0;
+    box-shadow: 0 20px 60px rgba(120, 200, 90, 0.45);
+  }
+
+  .card-wrapper.fly-left {
+    transform: translate3d(-120%, 0, 0) rotate(-12deg);
+    opacity: 0;
+    box-shadow: 0 20px 60px rgba(220, 100, 100, 0.4);
+  }
+
+  .card-wrapper.enter {
+    animation: cardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes cardEnter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    background: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(90, 130, 60, 0.12);
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backface-visibility: hidden;
+    text-align: center;
+  }
+
+  .card-front {
+    background: linear-gradient(135deg, #FFFFFF 0%, #FAFDF4 100%);
+  }
+
+  .card-back {
+    background: linear-gradient(135deg, #E8F3DC 0%, #D4EB8C 100%);
+    transform: rotateY(180deg);
+  }
+
+  .card-word {
+    font-size: 36px;
+    font-weight: 700;
+    color: #0D0D0F;
+    margin-bottom: 12px;
+    word-break: break-word;
+  }
+
+  .card-translation {
+    font-size: 22px;
+    color: #3A4A2A;
+    font-weight: 500;
+  }
+
+  .card-example {
+    margin-top: 14px;
+    font-size: 14px;
+    color: #5A6B4A;
+    font-style: italic;
+    max-width: 90%;
+    line-height: 1.4;
+  }
+
+  .card-hint {
+    position: absolute;
+    bottom: 14px;
+    font-size: 12px;
+    color: #8A9A7A;
+  }
+
+  .card-counter {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    font-size: 13px;
+    color: #8A9A7A;
+    font-weight: 500;
+  }
+
+  /* ========== ПАНЕЛЬ УПРАВЛЕНИЯ (строго 3 ряда) ========== */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  /* Ряд 1: Озвучка + скорости в одной плашке */
+  .speak-row {
+    display: flex;
+    align-items: center;
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 6px 8px;
+    box-shadow: 0 2px 8px rgba(90, 130, 60, 0.08);
+    width: 100%;
+    gap: 6px;
+  }
+
+  .speak-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #D4EB8C;
+    color: #0D0D0F;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .speak-btn:hover {
+    background: #C8E0A8;
+  }
+
+  .speed-switch {
+    display: flex;
+    background: #F0F8E4;
+    border-radius: 8px;
+    padding: 2px;
+    flex: 1;
+    justify-content: space-between;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .speed-option {
+    padding: 5px 6px;
+    border: none;
+    background: transparent;
+    color: #5A6B4A;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    min-width: 36px;
+  }
+
+  .speed-option.active {
+    background: #FFFFFF;
+    color: #0D0D0F;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Ряд 2: Оценка (Знаю / Не знаю) */
+  .know-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .know-btn {
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+  }
+
+  .know-btn.know {
+    background: #D4EB8C;
+    color: #0D0D0F;
+  }
+
+  .know-btn.know:hover {
+    background: #C8E0A8;
+  }
+
+  .know-btn.dont-know {
+    background: #FFFFFF;
+    color: #0D0D0F;
+    border: 1.5px solid #E8D4D4;
+  }
+
+  .know-btn.dont-know:hover {
+    background: #FDF4F4;
+  }
+
+  /* Ряд 3: Навигация и добавление */
+  .nav-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .control-btn {
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: none;
+    background: #FFFFFF;
+    color: #0D0D0F;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(90, 130, 60, 0.08);
+    width: 100%;
+  }
+
+  .control-btn:hover {
+    background: #F0F8E4;
+    transform: translateY(-1px);
+  }
+
+  .control-btn:active {
+    transform: translateY(0);
+  }
+
+  .add-btn {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1.5px dashed #B8D86C;
+    background: transparent;
+    color: #3A4A2A;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  .add-btn:hover {
+    background: #F0F8E4;
+  }
+
+  /* Статистика */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 13px;
+    color: #5A6B4A;
+  }
+
+  .stats span {
+    font-weight: 600;
+    color: #0D0D0F;
+  }
+
+  /* Модальное окно */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 13, 15, 0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal {
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  }
+
+  .modal h2 {
+    font-size: 20px;
+    margin-bottom: 16px;
+    color: #0D0D0F;
+  }
+
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .modal-field label {
+    font-size: 13px;
+    color: #5A6B4A;
+    font-weight: 500;
+  }
+
+  .modal-field input,
+  .modal-field select {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid #D8E8C0;
+    font-size: 15px;
+    color: #0D0D0F;
+    background: #FAFDF4;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .modal-field input:focus,
+  .modal-field select:focus {
+    border-color: #B8D86C;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .modal-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .modal-btn.save {
+    background: #D4EB8C;
+    color: #0D0D0F;
+  }
+
+  .modal-btn.save:hover {
+    background: #C8E0A8;
+  }
+
+  .modal-btn.cancel {
+    background: #F0F0F0;
+    color: #0D0D0F;
+  }
+
+  .modal-btn.cancel:hover {
+    background: #E0E0E0;
+  }
+
+  /* Подпись */
+  .footer {
+    text-align: center;
+    font-size: 12px;
+    color: #8A9A7A;
+    padding: 24px 0 8px;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Тренажёр английских карточек</h1>
+    <p>Учите слова и фразовые глаголы каждый день</p>
+  </header>
+
+  <div class="categories" id="categories"></div>
+
+  <div class="stats">
+    <div>Всего: <span id="totalCount">0</span></div>
+    <div>Изучено: <span id="knownCount">0</span></div>
+  </div>
+
+  <div class="card-container" id="cardContainer">
+    <div class="card-wrapper" id="cardWrapper">
+      <div class="card" id="card">
+        <div class="card-face card-front">
+          <div class="card-counter" id="cardCounter">1 / 1</div>
+          <div class="card-word" id="cardWord">—</div>
+          <div class="card-hint">Нажмите, чтобы перевернуть</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-translation" id="cardTranslation">—</div>
+          <div class="card-example" id="cardExample"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Панель управления: 3 строгих ряда -->
+  <div class="controls">
+    <!-- Ряд 1: Озвучка + скорости -->
+    <div class="speak-row">
+      <button class="speak-btn" id="speakBtn">Произнести</button>
+      <div class="speed-switch" id="speedSwitch">
+        <button class="speed-option" data-rate="0.5">0.5x</button>
+        <button class="speed-option" data-rate="0.75">0.75x</button>
+        <button class="speed-option active" data-rate="1">1.0x</button>
+        <button class="speed-option" data-rate="1.25">1.25x</button>
+        <button class="speed-option" data-rate="1.5">1.5x</button>
+      </div>
+    </div>
+
+    <!-- Ряд 2: Оценка -->
+    <div class="know-buttons">
+      <button class="know-btn dont-know" id="dontKnowBtn">Не знаю</button>
+      <button class="know-btn know" id="knowBtn">Знаю</button>
+    </div>
+
+    <!-- Ряд 3: Навигация -->
+    <div class="nav-row">
+      <button class="control-btn" id="prevBtn">← Назад</button>
+      <button class="control-btn" id="nextBtn">Вперёд →</button>
+    </div>
+
+    <!-- Кнопка добавления под навигацией -->
+    <button class="add-btn" id="addBtn">+ Добавить слово</button>
+  </div>
+
+  <footer class="footer">made by valen</footer>
+</div>
+
+<!-- Модалка добавления слова -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>Добавить новое слово</h2>
+    <div class="modal-field">
+      <label for="wordInput">Английское слово / фраза</label>
+      <input type="text" id="wordInput" placeholder="например: look forward to">
+    </div>
+    <div class="modal-field">
+      <label for="translationInput">Перевод</label>
+      <input type="text" id="translationInput" placeholder="например: с нетерпением ждать">
+    </div>
+    <div class="modal-field">
+      <label for="exampleInput">Пример предложения (необязательно)</label>
+      <input type="text" id="exampleInput" placeholder="например: I look forward to meeting you">
+    </div>
+    <div class="modal-field">
+      <label for="categoryInput">Категория</label>
+      <select id="categoryInput"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="cancelBtn">Отмена</button>
+      <button class="modal-btn save" id="saveBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка добавления категории -->
+<div class="modal-overlay" id="categoryModalOverlay">
+  <div class="modal">
+    <h2>Новая категория</h2>
+    <div class="modal-field">
+      <label for="categoryNameInput">Название категории</label>
+      <input type="text" id="categoryNameInput" placeholder="например: Сленг">
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="categoryCancelBtn">Отмена</button>
+      <button class="modal-btn save" id="categorySaveBtn">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== Данные ==========
+  const DEFAULT_WORDS = [
+    { word: "look forward to", translation: "с нетерпением ждать", category: "Фразовые глаголы", known: false, example: "I look forward to meeting you." },
+    { word: "get along with", translation: "ладить с кем-то", category: "Фразовые глаголы", known: false, example: "She gets along with everyone at work." },
+    { word: "run out of", translation: "заканчиваться (о запасах)", category: "Фразовые глаголы", known: false, example: "We ran out of milk." },
+    { word: "put off", translation: "откладывать", category: "Фразовые глаголы", known: false, example: "Don't put off until tomorrow." },
+    { word: "come up with", translation: "придумать, предложить", category: "Фразовые глаголы", known: false, example: "He came up with a great idea." },
+    { word: "apple", translation: "яблоко", category: "Еда", known: false, example: "An apple a day keeps the doctor away." },
+    { word: "bread", translation: "хлеб", category: "Еда", known: false, example: "I bought some fresh bread." },
+    { word: "cheese", translation: "сыр", category: "Еда", known: false, example: "Would you like some cheese?" },
+    { word: "house", translation: "дом", category: "Базовые слова", known: false, example: "This is my dream house." },
+    { word: "friend", translation: "друг", category: "Базовые слова", known: false, example: "She is my best friend." },
+    { word: "travel", translation: "путешествовать", category: "Базовые слова", known: false, example: "I love to travel." }
+  ];
+
+  const DEFAULT_CATEGORIES = ["Базовые слова", "Фразовые глаголы", "Еда"];
+
+  // ========== Состояние ==========
+  let words = [];
+  let userCategories = [];
+  let currentCategory = "Все";
+  let currentIndex = 0;
+  let speakRate = 1.0;
+  let isAnimating = false;
+  let wasFlipped = false;
+
+  // ========== DOM ==========
+  const categoriesEl = document.getElementById("categories");
+  const cardEl = document.getElementById("card");
+  const cardWrapper = document.getElementById("cardWrapper");
+  const cardWordEl = document.getElementById("cardWord");
+  const cardTranslationEl = document.getElementById("cardTranslation");
+  const cardExampleEl = document.getElementById("cardExample");
+  const cardCounterEl = document.getElementById("cardCounter");
+  const cardContainerEl = document.getElementById("cardContainer");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speakBtn = document.getElementById("speakBtn");
+  const speedSwitch = document.getElementById("speedSwitch");
+  const knowBtn = document.getElementById("knowBtn");
+  const dontKnowBtn = document.getElementById("dontKnowBtn");
+  const addBtn = document.getElementById("addBtn");
+  const totalCountEl = document.getElementById("totalCount");
+  const knownCountEl = document.getElementById("knownCount");
+
+  // Модалка слова
+  const modalOverlay = document.getElementById("modalOverlay");
+  const wordInput = document.getElementById("wordInput");
+  const translationInput = document.getElementById("translationInput");
+  const exampleInput = document.getElementById("exampleInput");
+  const categoryInput = document.getElementById("categoryInput");
+  const cancelBtn = document.getElementById("cancelBtn");
+  const saveBtn = document.getElementById("saveBtn");
+
+  // Модалка категории
+  const categoryModalOverlay = document.getElementById("categoryModalOverlay");
+  const categoryNameInput = document.getElementById("categoryNameInput");
+  const categoryCancelBtn = document.getElementById("categoryCancelBtn");
+  const categorySaveBtn = document.getElementById("categorySaveBtn");
+
+  // ========== Загрузка / Сохранение ==========
+  function loadWords() {
+    const saved = localStorage.getItem("flashcards_words");
+    if (saved) {
+      try {
+        words = JSON.parse(saved);
+      } catch (e) {
+        words = [...DEFAULT_WORDS];
+      }
+    } else {
+      words = [...DEFAULT_WORDS];
+    }
+  }
+
+  function saveWords() {
+    localStorage.setItem("flashcards_words", JSON.stringify(words));
+  }
+
+  function loadCategories() {
+    const saved = localStorage.getItem("flashcards_categories");
+    if (saved) {
+      try {
+        userCategories = JSON.parse(saved);
+        if (!Array.isArray(userCategories)) userCategories = [...DEFAULT_CATEGORIES];
+      } catch (e) {
+        userCategories = [...DEFAULT_CATEGORIES];
+      }
+    } else {
+      userCategories = [...DEFAULT_CATEGORIES];
+    }
+  }
+
+  function saveCategories() {
+    localStorage.setItem("flashcards_categories", JSON.stringify(userCategories));
+  }
+
+  function getAllCategories() {
+    return ["Все", ...userCategories];
+  }
+
+  // ========== Фильтрация по категории ==========
+  function getFilteredWords() {
+    if (currentCategory === "Все") return words;
+    return words.filter(w => w.category === currentCategory);
+  }
+
+  // ========== Рендер категорий ==========
+  function renderCategories() {
+    categoriesEl.innerHTML = "";
+    const allCats = getAllCategories();
+    allCats.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className = "category-btn" + (cat === currentCategory ? " active" : "");
+      btn.textContent = cat;
+      btn.onclick = () => {
+        if (isAnimating) return;
+        currentCategory = cat;
+        currentIndex = 0;
+        renderCategories();
+        renderCard(true);
+      };
+      categoriesEl.appendChild(btn);
+    });
+
+    const addCatBtn = document.createElement("button");
+    addCatBtn.className = "category-btn add-category";
+    addCatBtn.textContent = "+ Категория";
+    addCatBtn.onclick = openCategoryModal;
+    categoriesEl.appendChild(addCatBtn);
+  }
+
+  // ========== Рендер карточки ==========
+  function renderCard(withEnterAnimation = false, preserveFlip = false) {
+    const filtered = getFilteredWords();
+    if (filtered.length === 0) {
+      cardWordEl.textContent = "Нет слов";
+      cardTranslationEl.textContent = "Добавьте слова в эту категорию";
+      cardExampleEl.textContent = "";
+      cardCounterEl.textContent = "0 / 0";
+      return;
+    }
+
+    if (currentIndex >= filtered.length) currentIndex = 0;
+    if (currentIndex < 0) currentIndex = filtered.length - 1;
+
+    const current = filtered[currentIndex];
+    cardWordEl.textContent = current.word;
+    cardTranslationEl.textContent = current.translation;
+    cardExampleEl.textContent = current.example || "";
+    cardCounterEl.textContent = `${currentIndex + 1} / ${filtered.length}`;
+
+    if (!preserveFlip) {
+      cardEl.classList.remove("flipped");
+      wasFlipped = false;
+    } else {
+      if (wasFlipped) {
+        cardEl.classList.add("flipped");
+      } else {
+        cardEl.classList.remove("flipped");
+      }
+    }
+
+    if (withEnterAnimation) {
+      cardWrapper.classList.remove("enter");
+      void cardWrapper.offsetWidth;
+      cardWrapper.classList.add("enter");
+    }
+
+    updateStats();
+  }
+
+  function updateStats() {
+    const filtered = getFilteredWords();
+    totalCountEl.textContent = filtered.length;
+    knownCountEl.textContent = filtered.filter(w => w.known).length;
+  }
+
+  // ========== Перелистывание ==========
+  prevBtn.onclick = () => {
+    if (isAnimating) return;
+    currentIndex--;
+    renderCard(true);
+  };
+
+  nextBtn.onclick = () => {
+    if (isAnimating) return;
+    currentIndex++;
+    renderCard(true);
+  };
+
+  // ========== Произношение ==========
+  speakBtn.onclick = (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const filtered = getFilteredWords();
+    if (filtered.length === 0) return;
+    const text = filtered[currentIndex].word;
+
+    speechSynthesis.cancel();
+
+    setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = speakRate;
+      speechSynthesis.speak(utterance);
+    }, 60);
+  };
+
+  // ========== Переключатель скорости ==========
+  speedSwitch.addEventListener("click", (e) => {
+    const option = e.target.closest(".speed-option");
+    if (!option) return;
+    document.querySelectorAll(".speed-option").forEach(o => o.classList.remove("active"));
+    option.classList.add("active");
+    speakRate = parseFloat(option.dataset.rate);
+  });
+
+  // ========== Логика "Знаю / Не знаю" с плавным вылетом ==========
+  function markAndFly(known) {
+    if (isAnimating) return;
+    const filtered = getFilteredWords();
+    if (filtered.length === 0) return;
+
+    const current = filtered[currentIndex];
+    const original = words.find(w =>
+      w.word === current.word &&
+      w.translation === current.translation &&
+      w.category === current.category
+    );
+    if (original) {
+      original.known = known;
+      saveWords();
+      updateStats();
+    }
+
+    wasFlipped = cardEl.classList.contains("flipped");
+
+    isAnimating = true;
+    cardWrapper.classList.add(known ? "fly-right" : "fly-left");
+
+    setTimeout(() => {
+      cardWrapper.classList.remove("fly-right", "fly-left");
+      currentIndex++;
+      renderCard(true, true);
+      isAnimating = false;
+    }, 280);
+  }
+
+  knowBtn.onclick = () => markAndFly(true);
+  dontKnowBtn.onclick = () => markAndFly(false);
+
+  // ========== Свайп мышью и пальцем ==========
+  let dragState = null;
+
+  function getPointerX(e) {
+    if (e.touches && e.touches.length) return e.touches[0].clientX;
+    return e.clientX;
+  }
+
+  function onDragStart(e) {
+    if (isAnimating) return;
+    const x = getPointerX(e);
+    dragState = {
+      startX: x,
+      currentX: x,
+      deltaX: 0,
+      started: false
+    };
+    cardWrapper.classList.add("dragging");
+  }
+
+  function onDragMove(e) {
+    if (!dragState) return;
+    const x = getPointerX(e);
+    dragState.currentX = x;
+    dragState.deltaX = x - dragState.startX;
+
+    if (!dragState.started && Math.abs(dragState.deltaX) > 8) {
+      dragState.started = true;
+    }
+
+    if (dragState.started) {
+      if (e.cancelable) e.preventDefault();
+      const deltaX = dragState.deltaX;
+      const rotate = deltaX * 0.06;
+      cardWrapper.style.transform = `translate3d(${deltaX}px, 0, 0) rotate(${rotate}deg)`;
+    }
+  }
+
+  function onDragEnd(e) {
+    if (!dragState) return;
+    cardWrapper.classList.remove("dragging");
+    cardWrapper.style.transform = "";
+
+    const deltaX = dragState.deltaX;
+    const threshold = 100;
+    const wasStarted = dragState.started;
+
+    if (wasStarted && Math.abs(deltaX) > threshold) {
+      const direction = deltaX > 0 ? "right" : "left";
+      const known = direction === "right";
+
+      wasFlipped = cardEl.classList.contains("flipped");
+
+      isAnimating = true;
+      cardWrapper.classList.add(known ? "fly-right" : "fly-left");
+
+      setTimeout(() => {
+        const filtered = getFilteredWords();
+        if (filtered.length > 0) {
+          const current = filtered[currentIndex];
+          const original = words.find(w =>
+            w.word === current.word &&
+            w.translation === current.translation &&
+            w.category === current.category
+          );
+          if (original) {
+            original.known = known;
+            saveWords();
+            updateStats();
+          }
+          currentIndex++;
+        }
+        cardWrapper.classList.remove("fly-right", "fly-left");
+        renderCard(true, true);
+        isAnimating = false;
+      }, 280);
+    } else if (!wasStarted) {
+      cardEl.classList.toggle("flipped");
+    }
+
+    dragState = null;
+  }
+
+  cardEl.addEventListener("mousedown", onDragStart);
+  document.addEventListener("mousemove", onDragMove);
+  document.addEventListener("mouseup", onDragEnd);
+
+  cardEl.addEventListener("touchstart", onDragStart, { passive: true });
+  document.addEventListener("touchmove", onDragMove, { passive: false });
+  document.addEventListener("touchend", onDragEnd);
+  document.addEventListener("touchcancel", onDragEnd);
+
+  // ========== Модалка слова ==========
+  function openModal() {
+    categoryInput.innerHTML = "";
+    userCategories.forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      categoryInput.appendChild(opt);
+    });
+    wordInput.value = "";
+    translationInput.value = "";
+    exampleInput.value = "";
+    modalOverlay.classList.add("active");
+    setTimeout(() => wordInput.focus(), 50);
+  }
+
+  function closeModal() {
+    modalOverlay.classList.remove("active");
+  }
+
+  addBtn.onclick = openModal;
+  cancelBtn.onclick = closeModal;
+
+  modalOverlay.onclick = (e) => {
+    if (e.target === modalOverlay) closeModal();
+  };
+
+  saveBtn.onclick = () => {
+    const word = wordInput.value.trim();
+    const translation = translationInput.value.trim();
+    const example = exampleInput.value.trim();
+    const category = categoryInput.value;
+
+    if (!word || !translation) {
+      alert("Заполните оба поля: слово и перевод");
+      return;
+    }
+
+    words.push({
+      word,
+      translation,
+      category,
+      known: false,
+      example: example || ""
+    });
+    saveWords();
+    closeModal();
+    renderCard(true);
+  };
+
+  // ========== Модалка категории ==========
+  function openCategoryModal() {
+    categoryNameInput.value = "";
+    categoryModalOverlay.classList.add("active");
+    setTimeout(() => categoryNameInput.focus(), 50);
+  }
+
+  function closeCategoryModal() {
+    categoryModalOverlay.classList.remove("active");
+  }
+
+  categoryCancelBtn.onclick = closeCategoryModal;
+
+  categoryModalOverlay.onclick = (e) => {
+    if (e.target === categoryModalOverlay) closeCategoryModal();
+  };
+
+  categorySaveBtn.onclick = () => {
+    const name = categoryNameInput.value.trim();
+    if (!name) {
+      alert("Введите название категории");
+      return;
+    }
+    if (name === "Все") {
+      alert("Нельзя назвать категорию «Все» — это служебное название");
+      return;
+    }
+    if (userCategories.includes(name)) {
+      alert("Такая категория уже существует");
+      return;
+    }
+    userCategories.push(name);
+    saveCategories();
+    closeCategoryModal();
+    renderCategories();
+  };
+
+  categoryNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      categorySaveBtn.click();
+    }
+    if (e.key === "Escape") {
+      closeCategoryModal();
+    }
+  });
+
+  // ========== Клавиатура ==========
+  document.addEventListener("keydown", (e) => {
+    if (modalOverlay.classList.contains("active")) return;
+    if (categoryModalOverlay.classList.contains("active")) return;
+    if (isAnimating) return;
+    if (e.key === "ArrowLeft") prevBtn.click();
+    if (e.key === "ArrowRight") nextBtn.click();
+    if (e.key === " ") {
+      e.preventDefault();
+      cardEl.classList.toggle("flipped");
+    }
+    if (e.key === "Enter" || e.key === "s") speakBtn.click();
+  });
+
+  cardWrapper.addEventListener("animationend", (e) => {
+    if (e.animationName === "cardEnter") {
+      cardWrapper.classList.remove("enter");
+    }
+  });
+
+  // ========== Старт ==========
+  loadWords();
+  loadCategories();
+  renderCategories();
+  renderCard(true);
+</script>
+
+</body>
+</html>
